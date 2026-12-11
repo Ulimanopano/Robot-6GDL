@@ -1,0 +1,50 @@
+# Vista limpia para grabar los GIF del README (fondo blanco, sin paneles).
+Panels: []
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Value: true
+      Cell Size: 0.2
+      Plane Cell Count: 6
+      Color: 200; 200; 200
+      Line Style:
+        Line Width: 0.01
+        Value: Lines
+    - Class: rviz_default_plugins/RobotModel
+      Name: RobotModel
+      Description Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /robot_description
+      Value: true
+      Visual Enabled: true
+      Collision Enabled: false
+  Global Options:
+    Background Color: 255; 255; 255
+    Fixed Frame: world
+    Frame Rate: 30
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 1.15
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 0.33
+      Name: Current View
+      Pitch: 0.25
+      Yaw: 0.8
+Window Geometry:
+  X: 0
+  Y: 0
+  Height: 720
+  Width: 1280
+  Hide Left Dock: true
+  Hide Right Dock: true

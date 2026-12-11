@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- URDF del robot + bloque ros2_control (mock hardware) para MoveIt. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="proyecto6gdl">
+  <xacro:arg name="initial_positions_file" default="$(find proyecto6gdl)/config/initial_positions.yaml"/>
+
+  <xacro:include filename="$(find proyecto6gdl)/urdf/proyecto6gdl.urdf.xacro"/>
+  <xacro:include filename="$(find proyecto6gdl)/urdf/proyecto6gdl.ros2_control.xacro"/>
+
+  <xacro:proyecto6gdl_ros2_control name="MockSystem" initial_positions_file="$(arg initial_positions_file)"/>
+</robot>

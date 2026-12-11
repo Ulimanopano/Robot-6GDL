@@ -1,0 +1,41 @@
+# Limites dinamicos para el planificador (sobrescriben/aumentan los del URDF).
+# Los limites de POSICION vienen del URDF (config/robot_limits.yaml, PROVISIONALES).
+#
+# max_velocity: velocidad nominal del motor+driver en rad/s (= rpm * 2*pi/60), igual que el URDF.
+#   J1,J4,J5,J6: 55 rpm = 5.7596 | J2: 40 rpm = 4.1888 | J3: 67 rpm = 7.0162 (dato ambiguo, confirmar)
+# max_acceleration: *** PROVISIONAL, ELECCION DEL ASISTENTE (3.0 rad/s^2) ***
+#   No hay dato de aceleracion en la documentacion; MoveIt la necesita para parametrizar el tiempo.
+default_velocity_scaling_factor: 0.2
+default_acceleration_scaling_factor: 0.2
+
+joint_limits:
+  joint_1:
+    has_velocity_limits: true
+    max_velocity: 5.7596
+    has_acceleration_limits: true
+    max_acceleration: 3.0
+  joint_2:
+    has_velocity_limits: true
+    max_velocity: 4.1888
+    has_acceleration_limits: true
+    max_acceleration: 3.0
+  joint_3:
+    has_velocity_limits: true
+    max_velocity: 7.0162
+    has_acceleration_limits: true
+    max_acceleration: 3.0
+  joint_4:
+    has_velocity_limits: true
+    max_velocity: 5.7596
+    has_acceleration_limits: true
+    max_acceleration: 3.0
+  joint_5:
+    has_velocity_limits: true
+    max_velocity: 5.7596
+    has_acceleration_limits: true
+    max_acceleration: 3.0
+  joint_6:
+    has_velocity_limits: true
+    max_velocity: 5.7596
+    has_acceleration_limits: true
+    max_acceleration: 3.0

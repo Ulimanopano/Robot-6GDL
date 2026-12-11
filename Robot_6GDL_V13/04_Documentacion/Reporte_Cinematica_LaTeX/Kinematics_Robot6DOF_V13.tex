@@ -1,0 +1,440 @@
+% ============================================================
+%  Kinematic model of a 6-DOF arm with spherical wrist (Robot 6GDL V13)
+%  Autor: Nantai Nava Nolazco
+%  Convention: modified D-H (Craig). Notation: {}^{A}_{B}T = frame {B} seen from frame {A}.
+%  Compile with pdflatex (the .png figures must be in the same folder).
+% ============================================================
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+
+% Marca para lo que falta llenar (se ve en naranja en el PDF)
+\newcommand{\pend}[1]{\textcolor{orange!85!black}{\textbf{[#1]}}}
+% Atajos
+\newcommand{\cs}[1]{c_{#1}}   % cos(theta_i)
+\newcommand{\sn}[1]{s_{#1}}   % sin(theta_i)
+% Prescript notation: reference frame (superscript) and described frame (subscript) on the left
+\newcommand{\Tf}[2]{{}^{#1}_{#2}T}
+\newcommand{\Rf}[2]{{}^{#1}_{#2}R}
+
+\title{\textbf{Kinematic Model of a 6-DOF Robotic Arm\\ with Spherical Wrist}}
+\author{Nantai Nava Nolazco\\
+\small Mechatronics Engineering, Universidad Polit\'ecnica de Pachuca\\
+\small ORCID: \href{https://orcid.org/0009-0009-1143-8386}{0009-0009-1143-8386} \quad
+GitHub: \href{https://github.com/Ulimanopano/Robot-6GDL}{Ulimanopano/Robot-6GDL}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This report derives the complete kinematic model of a six-degree-of-freedom revolute manipulator with a spherical wrist, designed in SolidWorks (version V13). It covers the Denavit--Hartenberg (D-H) parameters, the homogeneous transformation matrices, forward kinematics, numerical validation, inverse kinematics by kinematic decoupling, and the geometric Jacobian with its singularities. Dynamics are outside the scope of this report.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Robot description}
+The manipulator has six revolute joints: three for positioning the wrist center (base, shoulder, elbow) and three intersecting axes that form a spherical wrist for orientation. It was designed as a low-cost, open educational platform to study kinematics and to drive the arm in simulation (Simulink/Simscape) with a game controller. The structure is made of 1/4\,in (6.35\,mm) 6061 aluminium plates with truss-type lightening windows, and each joint is driven by a Steadywin brushless motor with a planetary gearbox. With all joints at $0^\circ$ (Home) the arm stands vertical and the tool flange is 627.35\,mm above the base.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.38\textwidth]{render.png}
+  \caption{6-DOF arm, version V13, at Home (SolidWorks).}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Main link dimensions (taken from the SolidWorks assembly at Home).}
+  \begin{tabular}{lccl}
+    \toprule
+    Link & Symbol & Length (mm) & Motor \\
+    \midrule
+    Base height (base to J2 axis)          & $d_1$ & 224.00 & J1: GIM3505-36 \\
+    Upper arm (J2 axis to J3 axis)         & $a_2$ & 160.00 & J2: GIM6010-48 \\
+    Forearm offset                         & $a_3$ & 0      & --- \\
+    Forearm length (J3 axis to wrist center) & $d_4$ & 160.00 & J3: GIM3510-64 \\
+    Wrist to tool flange                   & $d_7$ & 83.35  & J4--J6: GIM3505-36 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ============================================================
+\section{Frame assignment and D-H parameters}
+Frames are assigned with the \textbf{modified D-H convention} (Craig), used throughout this document: frame $\{i\}$ is attached to the axis of joint $i$, so $z_i$ is the axis of joint $i$, and $x_i$ lies along the common normal from $z_i$ to $z_{i+1}$ (if the axes intersect, $x_i$ is perpendicular to both). Each row of the table uses $\alpha_{i-1}$ and $a_{i-1}$ of the previous link. Frame $\{0\}$ is on the base with $z_0$ vertical; frames $\{4\}$, $\{5\}$ and $\{6\}$ share their origin at the wrist center, and $\{7\}$ is the tool frame on the flange, displaced $d_7$ along $z_6$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{frames.png}
+  \caption{Frame assignment with the robot at Home (front view).}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{D-H parameters (modified convention).}
+  \begin{tabular}{ccccc}
+    \toprule
+    $i$ & $\alpha_{i-1}$ & $a_{i-1}$ (mm) & $d_i$ (mm) & $\theta_i$ \\
+    \midrule
+    1 & $0^\circ$   & 0   & 224   & $\theta_1$ \\
+    2 & $+90^\circ$ & 0   & 0     & $\theta_2+90^\circ$ \\
+    3 & $0^\circ$   & 160 & 0     & $\theta_3-90^\circ$ \\
+    4 & $-90^\circ$ & 0   & 160   & $\theta_4$ \\
+    5 & $+90^\circ$ & 0   & 0     & $\theta_5$ \\
+    6 & $-90^\circ$ & 0   & 0     & $\theta_6$ \\
+    7 (tool) & $0^\circ$ & 0 & 83.35 & $0$ (fixed) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+The offsets $+90^\circ$ in $\theta_2$ and $-90^\circ$ in $\theta_3$ make the all-zero configuration the vertical arm, the same Home pose as the SolidWorks assembly.
+For a spherical wrist, axes $z_4$, $z_5$ and $z_6$ intersect at one point, the wrist center $\mathbf{p}_c$.
+
+% ============================================================
+\section{Homogeneous transformation matrices}
+\paragraph{Notation.} A transformation carries both indices on the left: $\Tf{A}{B}$ describes frame $\{B\}$ as seen from frame $\{A\}$. The superscript is the reference frame and the subscript the described frame; $\Rf{A}{B}$ is its rotation part. For example, $\Tf{0}{3}$ is frame $\{3\}$ seen from the base.
+
+To go from frame $\{i-1\}$ to frame $\{i\}$ four motions are applied, in this order: rotate $\alpha_{i-1}$ about $x_{i-1}$, translate $a_{i-1}$ along $x_{i-1}$, rotate $\theta_i$ about $z_i$, and translate $d_i$ along $z_i$ (Fig.~\ref{fig:dh}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{fig_dh.png}
+  \caption{The four modified D-H parameters between axes $z_{i-1}$ and $z_i$.}
+  \label{fig:dh}
+\end{figure}
+
+Each row of the D-H table gives one transformation:
+\begin{equation}
+\Tf{i-1}{i} = \mathrm{Rot}_{x,\alpha_{i-1}}\,\mathrm{Trans}_{x,a_{i-1}}\,\mathrm{Rot}_{z,\theta_i}\,\mathrm{Trans}_{z,d_i}
+=\begin{bmatrix}
+\cs{i} & -\sn{i} & 0 & a_{i-1}\\
+\sn{i}\cos\alpha_{i-1} & \cs{i}\cos\alpha_{i-1} & -\sin\alpha_{i-1} & -d_i\sin\alpha_{i-1}\\
+\sn{i}\sin\alpha_{i-1} & \cs{i}\sin\alpha_{i-1} & \cos\alpha_{i-1} & d_i\cos\alpha_{i-1}\\
+0&0&0&1
+\end{bmatrix}
+\end{equation}
+where $\cs{i}=\cos\theta_i$, $\sn{i}=\sin\theta_i$, and later $c_{23}=\cos(\theta_2+\theta_3)$, $s_{23}=\sin(\theta_2+\theta_3)$.
+
+Substituting each row (with $\cos(\theta_2+90^\circ)=-s_2$, $\sin(\theta_2+90^\circ)=c_2$, $\cos(\theta_3-90^\circ)=s_3$, $\sin(\theta_3-90^\circ)=-c_3$):
+\begin{equation}
+\Tf{0}{1}=\begin{bmatrix}
+c_1 & -s_1 & 0 & 0\\
+s_1 & c_1 & 0 & 0\\
+0 & 0 & 1 & d_1\\
+0&0&0&1
+\end{bmatrix},\qquad
+\Tf{1}{2}=\begin{bmatrix}
+-s_2 & -c_2 & 0 & 0\\
+0 & 0 & -1 & 0\\
+c_2 & -s_2 & 0 & 0\\
+0&0&0&1
+\end{bmatrix},\qquad
+\Tf{2}{3}=\begin{bmatrix}
+s_3 & c_3 & 0 & a_2\\
+-c_3 & s_3 & 0 & 0\\
+0 & 0 & 1 & 0\\
+0&0&0&1
+\end{bmatrix}
+\end{equation}
+\begin{equation}
+\Tf{3}{4}=\begin{bmatrix}
+c_4 & -s_4 & 0 & 0\\
+0 & 0 & 1 & d_4\\
+-s_4 & -c_4 & 0 & 0\\
+0&0&0&1
+\end{bmatrix},\qquad
+\Tf{4}{5}=\begin{bmatrix}
+c_5 & -s_5 & 0 & 0\\
+0 & 0 & -1 & 0\\
+s_5 & c_5 & 0 & 0\\
+0&0&0&1
+\end{bmatrix},\qquad
+\Tf{5}{6}=\begin{bmatrix}
+c_6 & -s_6 & 0 & 0\\
+0 & 0 & 1 & 0\\
+-s_6 & -c_6 & 0 & 0\\
+0&0&0&1
+\end{bmatrix}
+\end{equation}
+The tool is a fixed translation along $z_6$:
+\begin{equation}
+\Tf{6}{7}=\begin{bmatrix}
+1&0&0&0\\ 0&1&0&0\\ 0&0&1&d_7\\ 0&0&0&1
+\end{bmatrix}
+\end{equation}
+
+% ============================================================
+\section{Forward kinematics}
+The pose of the end effector is split into arm and wrist:
+\begin{equation}
+\Tf{0}{3} = \Tf{0}{1}\,\Tf{1}{2}\,\Tf{2}{3},\qquad \Tf{3}{6} = \Tf{3}{4}\,\Tf{4}{5}\,\Tf{5}{6},\qquad
+\Tf{0}{7} = \Tf{0}{3}\,\Tf{3}{6}\,\Tf{6}{7} =
+\begin{bmatrix} \Rf{0}{7} & \mathbf{p} \\ \mathbf{0}^\top & 1 \end{bmatrix}
+\end{equation}
+Every closed-form product below was checked against the numerical product of the individual matrices in 200 random configurations (maximum difference $<10^{-12}$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{fig_cadena.png}
+  \caption{Arm ($\Tf{0}{3}$), wrist ($\Tf{3}{6}$) and tool ($\Tf{6}{7}$) at $\bm\theta=(30^\circ,20^\circ,50^\circ,20^\circ,40^\circ,10^\circ)$. Red: $x$ axes; blue: $z$ axes.}
+\end{figure}
+
+\subsection{Arm: $\Tf{0}{3}$}
+First $\Tf{1}{3}=\Tf{1}{2}\,\Tf{2}{3}$; e.g.\ element (1,1) is $(-s_2)(s_3)+(-c_2)(-c_3)=c_{23}$:
+\begin{equation}
+\Tf{1}{3}=\begin{bmatrix}
+c_{23} & -s_{23} & 0 & -a_2s_2\\
+0 & 0 & -1 & 0\\
+s_{23} & c_{23} & 0 & a_2c_2\\
+0&0&0&1
+\end{bmatrix},\qquad
+\Tf{0}{3}=\Tf{0}{1}\,\Tf{1}{3}=\begin{bmatrix}
+c_1c_{23} & -c_1s_{23} & s_1 & -a_2c_1s_2\\
+s_1c_{23} & -s_1s_{23} & -c_1 & -a_2s_1s_2\\
+s_{23} & c_{23} & 0 & d_1+a_2c_2\\
+0&0&0&1
+\end{bmatrix}
+\end{equation}
+Quick check at Home: the last column gives $(0,0,224+160)=(0,0,384)$, the height of the J3 axis.
+
+\subsection{Wrist: $\Tf{3}{6}$}
+\begin{equation}
+\Tf{4}{6}=\Tf{4}{5}\,\Tf{5}{6}=\begin{bmatrix}
+c_5c_6 & -c_5s_6 & -s_5 & 0\\
+s_6 & c_6 & 0 & 0\\
+s_5c_6 & -s_5s_6 & c_5 & 0\\
+0&0&0&1
+\end{bmatrix}
+\end{equation}
+\begin{equation}
+\Tf{3}{6}=\Tf{3}{4}\,\Tf{4}{6}=\begin{bmatrix}
+c_4c_5c_6-s_4s_6 & -c_4c_5s_6-s_4c_6 & -c_4s_5 & 0\\
+s_5c_6 & -s_5s_6 & c_5 & d_4\\
+-s_4c_5c_6-c_4s_6 & s_4c_5s_6-c_4c_6 & s_4s_5 & 0\\
+0&0&0&1
+\end{bmatrix}
+\end{equation}
+The position column of $\Tf{3}{6}$ is $(0,d_4,0)$ and does not depend on $\theta_4,\theta_5,\theta_6$: the three wrist axes meet at one point, which proves the wrist is spherical.
+
+\subsection{Complete robot: $\Tf{0}{6}=\Tf{0}{3}\,\Tf{3}{6}$}
+Multiplying $\Tf{0}{3}$ (Section~4.1) by $\Tf{3}{6}$ (Section~4.2) row by column, the complete matrix is:
+
+\begin{equation}
+\resizebox{0.97\textwidth}{!}{$
+\Tf{0}{6}=\left[\begin{array}{cccc}
+\begin{array}{@{}l@{}} c_1c_{23}(c_4c_5c_6-s_4s_6) - c_1s_{23}s_5c_6\\ \quad - s_1(s_4c_5c_6+c_4s_6)\end{array} &
+\begin{array}{@{}l@{}} -c_1c_{23}(c_4c_5s_6+s_4c_6) + c_1s_{23}s_5s_6\\ \quad + s_1(s_4c_5s_6-c_4c_6)\end{array} &
+\begin{array}{@{}l@{}} -c_1c_{23}c_4s_5 - c_1s_{23}c_5\\ \quad + s_1s_4s_5\end{array} &
+-c_1(a_2s_2+d_4s_{23}) \\[16pt]
+\begin{array}{@{}l@{}} s_1c_{23}(c_4c_5c_6-s_4s_6) - s_1s_{23}s_5c_6\\ \quad + c_1(s_4c_5c_6+c_4s_6)\end{array} &
+\begin{array}{@{}l@{}} -s_1c_{23}(c_4c_5s_6+s_4c_6) + s_1s_{23}s_5s_6\\ \quad - c_1(s_4c_5s_6-c_4c_6)\end{array} &
+\begin{array}{@{}l@{}} -s_1c_{23}c_4s_5 - s_1s_{23}c_5\\ \quad - c_1s_4s_5\end{array} &
+-s_1(a_2s_2+d_4s_{23}) \\[16pt]
+\begin{array}{@{}l@{}} s_{23}(c_4c_5c_6-s_4s_6)\\ \quad + c_{23}s_5c_6\end{array} &
+\begin{array}{@{}l@{}} -s_{23}(c_4c_5s_6+s_4c_6)\\ \quad - c_{23}s_5s_6\end{array} &
+-s_{23}c_4s_5 + c_{23}c_5 &
+d_1+a_2c_2+d_4c_{23} \\[12pt]
+0 & 0 & 0 & 1
+\end{array}\right]
+$}
+\end{equation}
+
+Writing it compactly as
+\begin{equation}
+\Tf{0}{6}=\begin{bmatrix}
+r_{11} & r_{12} & r_{13} & p_{c,x}\\
+r_{21} & r_{22} & r_{23} & p_{c,y}\\
+r_{31} & r_{32} & r_{33} & p_{c,z}\\
+0&0&0&1
+\end{bmatrix}
+=\begin{bmatrix} \Rf{0}{6} & \mathbf{p}_c \\ \mathbf{0}^\top & 1 \end{bmatrix},
+\end{equation}
+the first three columns are the rotation $\Rf{0}{6}=\Rf{0}{3}\,\Rf{3}{6}$ and the fourth column is the wrist center, obtained as $\Tf{0}{3}\,(0,d_4,0,1)^\top$:
+\begin{equation}
+\mathbf{p}_c=\begin{bmatrix}-c_1\rho\\ -s_1\rho\\ d_1+a_2c_2+d_4c_{23}\end{bmatrix},\qquad \rho=a_2s_2+d_4s_{23}
+\end{equation}
+
+\subsection{End-effector position}
+The tool frame keeps the same rotation ($\Rf{0}{7}=\Rf{0}{6}$) and moves $d_7$ along $z_6=(r_{13},r_{23},r_{33})$:
+\begin{equation}
+\mathbf{p}=\begin{bmatrix}p_x\\p_y\\p_z\end{bmatrix}=
+\begin{bmatrix}
+-c_1(a_2s_2+d_4s_{23}) + d_7\,r_{13}\\
+-s_1(a_2s_2+d_4s_{23}) + d_7\,r_{23}\\
+d_1+a_2c_2+d_4c_{23} + d_7\,r_{33}
+\end{bmatrix}
+\end{equation}
+
+% ============================================================
+\section{Numerical validation}
+\begin{table}[H]
+  \centering
+  \caption{Forward kinematics check (tool flange position).}
+  \begin{tabular}{lccc}
+    \toprule
+    Configuration $(\theta_1,\dots,\theta_6)$ & $\mathbf{p}$ by hand (mm) & $\mathbf{p}$ reference (mm) & Error \\
+    \midrule
+    A: $(0,0,0,0,0,0)$                   & $(0,\,0,\,627.35)$        & $(0,\,0,\,627.35)$        & 0.000 \\
+    B: $(0,90^\circ,0,0,0,0)$            & $(-403.35,\,0,\,224)$     & $(-403.35,\,0,\,224)$     & 0.000 \\
+    C: $(90^\circ,0,90^\circ,0,0,0)$     & $(0,\,-243.35,\,384)$     & $(0,\,-243.35,\,384)$     & 0.000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+Reference values were obtained from SolidWorks measurements: each link of the V13 assembly was rotated about the physical axis of its joint and the center of the top face of the flange was measured. The tool axis $z_6$ also matches: $(0,0,1)$, $(-1,0,0)$ and $(0,-1,0)$.
+
+By hand, for A: $p_z=d_1+a_2+d_4+d_7=224+160+160+83.35$. For B the arm is horizontal: $p_x=-(a_2+d_4+d_7)=-403.35$, $p_z=d_1$. For C, $\rho=a_2s_2+d_4s_{23}=160$, so $\mathbf{p}_c=(0,-160,384)$ and the flange lies $d_7$ further along $z_6=(0,-1,0)$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{configs.png}
+  \caption{Configurations A, B and C set in the V13 SolidWorks assembly.}
+\end{figure}
+
+% ============================================================
+\section{Inverse kinematics by kinematic decoupling}
+Because the wrist is spherical, position and orientation can be solved separately. All formulas were tested with 200 random poses and the 8 branch combinations; passing each solution back through forward kinematics gave a maximum error of $2\times10^{-13}$\,mm.
+
+\subsection{Wrist center}
+Given the desired pose $\Tf{0}{7}$ (position $\mathbf{p}$, rotation $R=\Rf{0}{7}$), the wrist center lies $d_7$ behind the tool along its $z$ axis (third column of $R$):
+\begin{equation}
+\mathbf{p}_c = \mathbf{p} - d_7\,R\,\hat{\mathbf{z}} = (x_c,\,y_c,\,z_c)
+\end{equation}
+
+\subsection{Position: $\theta_1$, $\theta_2$, $\theta_3$}
+From Section~4, $\mathbf{p}_c=(-c_1\rho,\,-s_1\rho,\,d_1+h)$ with $\rho=a_2s_2+d_4s_{23}$ and $h=a_2c_2+d_4c_{23}$. With $r=\sqrt{x_c^2+y_c^2}$ and $h=z_c-d_1$, shoulder, elbow and wrist form a triangle of sides $a_2$, $d_4$ and $\sqrt{\rho^2+h^2}$ (Fig.~\ref{fig:ik}):
+\begin{align}
+\theta_1 &= \operatorname{atan2}(-y_c,\,-x_c)\quad(\rho=+r) \qquad\text{or}\qquad \operatorname{atan2}(y_c,\,x_c)\quad(\rho=-r)\\
+D &= \frac{\rho^2+h^2-a_2^2-d_4^2}{2a_2d_4},\qquad \theta_3 = \operatorname{atan2}\!\left(\pm\sqrt{1-D^2},\; D\right)\\
+\theta_2 &= \operatorname{atan2}(\rho,\,h) - \operatorname{atan2}(k_2,\,k_1),\qquad k_1=a_2+d_4c_3,\quad k_2=d_4s_3
+\end{align}
+The last line follows from $\rho=k_1s_2+k_2c_2$ and $h=k_1c_2-k_2s_2$. If $|D|>1$ the point is out of reach (the joystick Simulink model clamps $D$ to $\pm1$).
+Possible configurations: shoulder front/back ($\rho=\pm r$), elbow up/down (sign of $\theta_3$), and wrist flip (sign of $\theta_5$), for up to $2\times2\times2=8$ solutions.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_ik.png}
+  \caption{Top view (left) for $\theta_1$ and arm plane (right) for $\theta_2,\theta_3$, using the numerical example. Gray: elbow up ($\theta_3=+50^\circ$); yellow: elbow down ($\theta_3=-50^\circ$). Both reach the same $\mathbf{p}_c$.}
+  \label{fig:ik}
+\end{figure}
+
+\subsection{Orientation: $\theta_4$, $\theta_5$, $\theta_6$}
+\begin{equation}
+\Rf{3}{6} = \left(\Rf{0}{3}\right)^{\!\top} R
+\end{equation}
+Comparing $\Rf{3}{6}=[r_{ij}]$ with its symbolic form from Section~4 (a ZYZ Euler-type matrix about $z_4$, $z_5$, $z_6$): $r_{23}=c_5$, $r_{21}=s_5c_6$, $r_{22}=-s_5s_6$, $r_{13}=-c_4s_5$, $r_{33}=s_4s_5$. Therefore
+\begin{align}
+\theta_5 &= \operatorname{atan2}\!\left(\pm\sqrt{r_{21}^2+r_{22}^2},\; r_{23}\right)\\
+\theta_4 &= \operatorname{atan2}\!\left(r_{33}/s_5,\; -r_{13}/s_5\right)\\
+\theta_6 &= \operatorname{atan2}\!\left(-r_{22}/s_5,\; r_{21}/s_5\right)
+\end{align}
+Flipping the wrist changes the sign of $\theta_5$ and shifts $\theta_4$ and $\theta_6$ by $180^\circ$.
+
+\subsection{Numerical example}
+Take the pose produced by $\bm\theta=(30^\circ,20^\circ,50^\circ,20^\circ,40^\circ,10^\circ)$:
+\begin{equation}
+\Tf{0}{7}=\begin{bmatrix}
+-0.5334 & -0.4859 & -0.6924 & -235.31\\
+0.1784 & 0.7355 & -0.6536 & -157.02\\
+0.8269 & -0.4721 & -0.3056 & 403.60\\
+0&0&0&1
+\end{bmatrix}
+\end{equation}
+\begin{itemize}
+  \item $\mathbf{p}_c=(-235.31,-157.02,403.60)-83.35\,(-0.6924,-0.6536,-0.3056)=(-177.60,-102.54,429.07)$\,mm.
+  \item $r=\sqrt{177.60^2+102.54^2}=205.07$, $h=429.07-224=205.07$; $\theta_1=\operatorname{atan2}(102.54,177.60)=30^\circ$ ($\rho=+r$).
+  \item $D=(205.07^2+205.07^2-160^2-160^2)/(2\cdot160\cdot160)=0.6428$, so $\theta_3=\pm50^\circ$; taking $+$: $\theta_3=50^\circ$.
+  \item $k_1=262.85$, $k_2=122.57$: $\theta_2=45^\circ-25^\circ=20^\circ$.
+  \item $\Rf{3}{6}=\begin{bmatrix}0.6495&-0.4618&-0.6040\\0.6330&-0.1116&0.7660\\-0.4212&-0.8799&0.2198\end{bmatrix}$, giving $\theta_5=\operatorname{atan2}(0.6428,0.7660)=40^\circ$, $\theta_4=\operatorname{atan2}(0.3420,0.9397)=20^\circ$, $\theta_6=\operatorname{atan2}(0.1736,0.9848)=10^\circ$.
+\end{itemize}
+The starting angles are recovered. The eight solutions of this pose are:
+
+\begin{table}[H]
+  \centering
+  \caption{The 8 inverse-kinematics solutions of the example pose (degrees).}
+  \begin{tabular}{lcc|rrrrrr}
+    \toprule
+    Shoulder & Elbow & Wrist & $\theta_1$ & $\theta_2$ & $\theta_3$ & $\theta_4$ & $\theta_5$ & $\theta_6$\\
+    \midrule
+    Front ($\rho=+r$) & $+$ & $+$ & 30 & 20 & 50 & 20 & 40 & 10\\
+    Front & $+$ & $-$ & 30 & 20 & 50 & $-160$ & $-40$ & $-170$\\
+    Front & $-$ & $+$ & 30 & 70 & $-50$ & 12.7 & 88.3 & 25.2\\
+    Front & $-$ & $-$ & 30 & 70 & $-50$ & $-167.3$ & $-88.3$ & $-154.8$\\
+    Back ($\rho=-r$) & $+$ & $+$ & $-150$ & $-70$ & 50 & $-167.3$ & 88.3 & 25.2\\
+    Back & $+$ & $-$ & $-150$ & $-70$ & 50 & 12.7 & $-88.3$ & $-154.8$\\
+    Back & $-$ & $+$ & $-150$ & $-20$ & $-50$ & $-160$ & 40 & 10\\
+    Back & $-$ & $-$ & $-150$ & $-20$ & $-50$ & 20 & $-40$ & $-170$\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ============================================================
+\section{Geometric Jacobian and singularities}
+With the modified convention the axis of joint $i$ is $z_i$ with origin $\mathbf{o}_i$, both from frame $\{i\}$ (in standard D-H they would be $z_{i-1}$ and $\mathbf{o}_{i-1}$). For revolute joints, column $i$ of the Jacobian is
+\begin{equation}
+J_i = \begin{bmatrix} {}^{0}\mathbf{z}_{i}\times(\mathbf{p}-{}^{0}\mathbf{o}_{i}) \\ {}^{0}\mathbf{z}_{i} \end{bmatrix},
+\qquad J = \begin{bmatrix} J_1 & \cdots & J_6 \end{bmatrix}\in\mathbb{R}^{6\times 6}
+\end{equation}
+where ${}^{0}\mathbf{z}_{i}$ and ${}^{0}\mathbf{o}_{i}$ are the third and fourth columns of $\Tf{0}{i}$, and $\mathbf{p}$ is the tool tip. If only joint $i$ moves, the tip rotates about $z_i$: its linear velocity is ``axis $\times$ lever arm'' and its angular velocity is the axis itself.
+
+The columns were computed with Python (NumPy) from the products of Section~4. At the example pose:
+
+\begin{table}[H]
+  \centering
+  \caption{Joint axes and origins at $\bm\theta=(30^\circ,20^\circ,50^\circ,20^\circ,40^\circ,10^\circ)$.}
+  \begin{tabular}{ccc}
+    \toprule
+    $i$ & ${}^{0}\mathbf{z}_i$ & ${}^{0}\mathbf{o}_i$ (mm)\\
+    \midrule
+    1 & $(0,\,0,\,1)$ & $(0,\,0,\,224)$\\
+    2 & $(0.500,\,-0.866,\,0)$ & $(0,\,0,\,224)$\\
+    3 & $(0.500,\,-0.866,\,0)$ & $(-47.39,\,-27.36,\,374.35)$\\
+    4 & $(-0.814,\,-0.470,\,0.342)$ & $(-177.60,\,-102.54,\,429.07)$\\
+    5 & $(0.571,\,-0.755,\,0.321)$ & $(-177.60,\,-102.54,\,429.07)$\\
+    6 & $(-0.692,\,-0.654,\,-0.306)$ & $(-177.60,\,-102.54,\,429.07)$\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+For example, $J_1$ (linear part) is $(0,0,1)\times(-235.31,-157.02,179.60)=(157.0,-235.3,0)$. With $v$ in mm/rad:
+\begin{equation}
+J=\begin{bmatrix}
+157.02 & -155.54 & -25.33 & 30.60 & 36.75 & 0\\
+-235.31 & -89.80 & -14.63 & -40.47 & -4.00 & 0\\
+0 & -282.29 & -227.57 & 17.22 & -74.71 & 0\\
+0 & 0.500 & 0.500 & -0.814 & 0.571 & -0.692\\
+0 & -0.866 & -0.866 & -0.470 & -0.755 & -0.654\\
+1 & 0 & 0 & 0.342 & 0.321 & -0.306
+\end{bmatrix},\qquad \det J = -2.585\times10^{6}
+\end{equation}
+Column 6 has zero linear velocity because the tip lies on $z_6$.
+
+\subsection{Singularities}
+Taking $\mathbf{p}=\mathbf{p}_c$, columns 4--6 have no linear part ($\mathbf{o}_4=\mathbf{o}_5=\mathbf{o}_6=\mathbf{p}_c$), so $J$ is block triangular and, with a spherical wrist, $\det J = \det J_{\text{arm}}\cdot\det J_{\text{wrist}}$ (moving the reference point to the tip does not change the determinant):
+\begin{equation}
+\det J = -\,a_2\,d_4\,s_3\,(a_2s_2+d_4s_{23})\,s_5
+\end{equation}
+At the example: $-160\cdot160\cdot\sin50^\circ\cdot205.07\cdot\sin40^\circ=-2.585\times10^6$, equal to the numerical value. The symbolic expression agrees with the numerical determinant in 1000 random configurations (maximum relative error $2\times10^{-13}$).
+\begin{itemize}
+  \item \textbf{Arm singularities:} elbow, $s_3=0$ ($\theta_3=0^\circ$ or $180^\circ$): arm fully stretched or folded, the boundary of the workspace; shoulder, $a_2s_2+d_4s_{23}=0$: the wrist center lies on $z_0$ and $\theta_1$ is undefined. Since $a_2=d_4$, this also happens when $\theta_3=-2\theta_2$.
+  \item \textbf{Wrist singularity:} $\theta_5 = 0$ (axes $z_4$ and $z_6$ align): $\theta_4$ and $\theta_6$ produce the same rotation and only their sum matters.
+\end{itemize}
+Home lies on all three singularities at once, which is why the joystick Simulink model starts from an offset pose.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_sing.png}
+  \caption{The three singular configurations (side view).}
+\end{figure}
+
+% ============================================================
+\section{Conclusions and next steps}
+The complete kinematic model of the 6-DOF V13 arm was obtained with the modified D-H convention: forward kinematics, inverse kinematics by decoupling with its 8 solutions, and the geometric Jacobian with its three singularities. Forward kinematics matches the SolidWorks assembly exactly in the three tested configurations, and the inverse solution was verified against the forward model in 200 poses. Next steps are the implementation of this model in ROS 2 Jazzy and the dynamic model using the Euler--Lagrange formulation.
+
+\end{document}

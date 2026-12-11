@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="proyecto6gdl_ros2_control" params="name initial_positions_file">
+    <xacro:property name="initial_positions" value="${xacro.load_yaml(initial_positions_file)['initial_positions']}"/>
+
+    <ros2_control name="${name}" type="system">
+      <hardware>
+        <!-- Simulacion sin hardware: reenvia el comando de posicion al estado.
+             Para hardware real hay que cambiar este plugin. -->
+        <plugin>mock_components/GenericSystem</plugin>
+      </hardware>
+      <xacro:macro name="p6_joint" params="jn">
+        <joint name="${jn}">
+          <command_interface name="position"/>
+          <state_interface name="position">
+            <param name="initial_value">${initial_positions[jn]}</param>
+          </state_interface>
+          <state_interface name="velocity"/>
+        </joint>
+      </xacro:macro>
+      <xacro:p6_joint jn="joint_1"/>
+      <xacro:p6_joint jn="joint_2"/>
+      <xacro:p6_joint jn="joint_3"/>
+      <xacro:p6_joint jn="joint_4"/>
+      <xacro:p6_joint jn="joint_5"/>
+      <xacro:p6_joint jn="joint_6"/>
+    </ros2_control>
+  </xacro:macro>
+</robot>

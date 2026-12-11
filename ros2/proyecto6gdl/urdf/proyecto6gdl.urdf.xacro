@@ -1,0 +1,136 @@
+<?xml version="1.0"?>
+<!--
+  Robot de 6 GDL con muneca esferica, version V13.
+  Construido a partir de la tabla D-H MODIFICADA (Craig):
+
+     T(i-1,i) = Rx(alpha_{i-1}) * Tx(a_{i-1}) * Rz(theta_i) * Tz(d_i)
+
+  | i | alpha_{i-1} | a_{i-1} | d_i     | theta_i      |
+  | 1 |   0         | 0       | 0.224   | q1           |
+  | 2 | +90         | 0       | 0       | q2 + 90      |
+  | 3 |   0         | 0.160   | 0       | q3 - 90      |
+  | 4 | -90         | 0       | 0.160   | q4           |
+  | 5 | +90         | 0       | 0       | q5           |
+  | 6 | -90         | 0       | 0       | q6           |
+  | 7 |   0         | 0       | 0.08335 | 0 (fijo)     |   -> tool0
+
+  Cada <joint> es:  origin = Rx(alpha) Tx(a) Rz(offset) Tz(d)   y   giro q sobre el eje z.
+  Como Tz(d) conmuta con Rz, Rz(offset)*Rz(q) = Rz(theta_i): coincide con la tabla.
+  Posicion del origen = Rx(alpha)*(a, 0, d) = (a, -d sin(alpha), d cos(alpha)).
+  El marco de cada link_i ES el marco D-H {i} (las mallas STL estan expresadas en el).
+  Unidades: metros, kg, kg*m^2, radianes. Los datos D-H originales estan en mm.
+
+  Masas / CM / inercias: bloques "File Solid" de Robot_V13_DH_Dinamica.slx (Simscape,
+  Inertia Type = Custom, respecto al CM y a los ejes del marco del link).
+  Productos de inercia de Simscape = [Iyz Izx Ixy] = terminos fuera de la diagonal de la
+  matriz de inercia (misma convencion que URDF: ixy = -int(xy dm)).
+  Verificado contra la inercia calculada de las propias mallas (densidad uniforme).
+  Limites: ver config/robot_limits.yaml (PROVISIONALES).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="proyecto6gdl">
+
+  <xacro:arg name="limits_file" default="$(find proyecto6gdl)/config/robot_limits.yaml"/>
+  <xacro:property name="limits" value="${xacro.load_yaml('$(arg limits_file)')['joint_limits']}"/>
+
+  <!-- Parametros D-H [m] -->
+  <xacro:property name="d1" value="0.224"/>     <!-- base a eje J2 -->
+  <xacro:property name="a2" value="0.160"/>     <!-- J2 a J3 -->
+  <xacro:property name="d4" value="0.160"/>     <!-- J3 a centro de muneca -->
+  <xacro:property name="d7" value="0.08335"/>   <!-- centro de muneca a brida -->
+
+  <material name="gris_oscuro"><color rgba="0.35 0.37 0.40 1"/></material>
+  <material name="gris_claro"><color rgba="0.80 0.82 0.85 1"/></material>
+  <material name="gris_azul"><color rgba="0.72 0.76 0.82 1"/></material>
+  <material name="naranja"><color rgba="0.95 0.55 0.15 1"/></material>
+
+  <!-- Link con malla visual, malla de colision (casco convexo) e inercia -->
+  <xacro:macro name="dh_link" params="name material mass cx cy cz ixx iyy izz iyz ixz ixy">
+    <link name="${name}">
+      <visual>
+        <geometry><mesh filename="package://proyecto6gdl/meshes/visual/${name}.stl" scale="1 1 1"/></geometry>
+        <material name="${material}"/>
+      </visual>
+      <collision>
+        <geometry><mesh filename="package://proyecto6gdl/meshes/collision/${name}.stl" scale="1 1 1"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="${cx} ${cy} ${cz}" rpy="0 0 0"/>
+        <mass value="${mass}"/>
+        <inertia ixx="${ixx}" iyy="${iyy}" izz="${izz}" ixy="${ixy}" ixz="${ixz}" iyz="${iyz}"/>
+      </inertial>
+    </link>
+  </xacro:macro>
+
+  <!-- Junta revoluta D-H: eje z local, limites de config/robot_limits.yaml -->
+  <xacro:macro name="dh_joint" params="idx parent child xyz rpy">
+    <xacro:property name="lim" value="${limits['joint_' + str(idx)]}"/>
+    <joint name="joint_${idx}" type="revolute">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="${radians(lim['lower_deg'])}" upper="${radians(lim['upper_deg'])}"
+             effort="${lim['effort_nm']}" velocity="${lim['velocity_rpm'] * 2 * pi / 60}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- ===== Eslabones ===== -->
+  <link name="world"/>
+
+  <xacro:dh_link name="base_link" material="gris_oscuro" mass="3.22978608"
+    cx="-0.00441761" cy="0.00021358" cz="0.04987356"
+    ixx="0.01456918" iyy="0.01547730" izz="0.02259753" iyz="0" ixz="0" ixy="0"/>
+
+  <xacro:dh_link name="link_1" material="gris_claro" mass="1.3916"
+    cx="0.000022" cy="-0.002549" cz="-0.023808"
+    ixx="0.00346385" iyy="0.00343468" izz="0.00172277" iyz="0.00009165" ixz="-0.00000551" ixy="0.00000629"/>
+
+  <xacro:dh_link name="link_2" material="gris_azul" mass="1.0383"
+    cx="0.119591" cy="0.000092" cz="-0.007704"
+    ixx="0.00147034" iyy="0.00543191" izz="0.00444369" iyz="0.00000251" ixz="-0.00038388" ixy="0.00000337"/>
+
+  <xacro:dh_link name="link_3" material="gris_claro" mass="0.4804"
+    cx="-0.000185" cy="0.043617" cz="-0.00686"
+    ixx="0.00133337" iyy="0.00096626" izz="0.00056106" iyz="-0.00013815" ixz="-0.00000421" ixy="-0.00000104"/>
+
+  <xacro:dh_link name="link_4" material="gris_azul" mass="0.3742"
+    cx="-0.000145" cy="-0.00081" cz="-0.021889"
+    ixx="0.00052337" iyy="0.00046519" izz="0.00026376" iyz="0.00000982" ixz="-0.00000028" ixy="0.00000114"/>
+
+  <xacro:dh_link name="link_5" material="gris_claro" mass="0.4062"
+    cx="-0.000241" cy="0.03771" cz="-0.003754"
+    ixx="0.00049948" iyy="0.00031047" izz="0.00031866" iyz="-0.00005416" ixz="-0.00000292" ixy="-0.00000122"/>
+
+  <xacro:dh_link name="link_6" material="naranja" mass="0.05458529"
+    cx="0" cy="0" cz="0.08009328"
+    ixx="0.00001352" iyy="0.00001352" izz="0.00002663" iyz="0" ixz="0" ixy="0"/>
+
+  <link name="tool0"/>
+
+  <!-- ===== Juntas (una por fila D-H) ===== -->
+  <joint name="world_to_base" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- fila 1: alpha=0,   a=0,  d=d1, offset=0    -->
+  <xacro:dh_joint idx="1" parent="base_link" child="link_1" xyz="0 0 ${d1}" rpy="0 0 0"/>
+  <!-- fila 2: alpha=+90, a=0,  d=0,  offset=+90  : Rx(90)Rz(90) = rpy(0, -90, 90) -->
+  <xacro:dh_joint idx="2" parent="link_1" child="link_2" xyz="0 0 0" rpy="0 ${-pi/2} ${pi/2}"/>
+  <!-- fila 3: alpha=0,   a=a2, d=0,  offset=-90  -->
+  <xacro:dh_joint idx="3" parent="link_2" child="link_3" xyz="${a2} 0 0" rpy="0 0 ${-pi/2}"/>
+  <!-- fila 4: alpha=-90, a=0,  d=d4, offset=0    : pos = (0, -d4 sin(-90), d4 cos(-90)) = (0, d4, 0) -->
+  <xacro:dh_joint idx="4" parent="link_3" child="link_4" xyz="0 ${d4} 0" rpy="${-pi/2} 0 0"/>
+  <!-- fila 5: alpha=+90, a=0,  d=0,  offset=0    -->
+  <xacro:dh_joint idx="5" parent="link_4" child="link_5" xyz="0 0 0" rpy="${pi/2} 0 0"/>
+  <!-- fila 6: alpha=-90, a=0,  d=0,  offset=0    -->
+  <xacro:dh_joint idx="6" parent="link_5" child="link_6" xyz="0 0 0" rpy="${-pi/2} 0 0"/>
+  <!-- fila 7: herramienta fija, alpha=0, a=0, d=d7 -->
+  <joint name="tool0_fixed" type="fixed">
+    <parent link="link_6"/>
+    <child link="tool0"/>
+    <origin xyz="0 0 ${d7}" rpy="0 0 0"/>
+  </joint>
+
+</robot>

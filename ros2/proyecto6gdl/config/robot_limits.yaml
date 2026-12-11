@@ -1,0 +1,26 @@
+# Limites y capacidades por junta del robot 6 GDL V13.
+# UNICA fuente: la lee el xacro (urdf/proyecto6gdl.urdf.xacro).
+#
+# Convencion de signo: variable articular = theta_i de la tabla D-H modificada
+# (los offsets +90 / -90 de theta_2 / theta_3 estan en el origen del joint, NO aqui).
+# Home = todas las juntas en 0 = brazo vertical extendido.
+#
+# --- Posicion (min/max, grados) ---
+#   PROVISIONAL. El usuario aun no ha medido los limites de V13 (el unico dato
+#   previo, Contexto_SolidWorks §6, es del ensamble v4: otro cero y signo opuesto en q2/q3).
+#   J1 +-170  : valor de §6 (cables); no depende del signo.
+#   J4, J6 +-180 : valor de §6.
+#   J5 +-90   : valor de §6; no depende del signo.
+#   J2, J3 +-90 : ELECCION DEL ASISTENTE (brazo hasta la horizontal a cada lado,
+#                 evita atravesar la base). No es una medicion. Reemplazar.
+# --- Velocidad / esfuerzo ---
+#   Segun el usuario: valores NOMINALES de motor + driver
+#   (Contexto_SolidWorks §30). velocity_rpm es la velocidad nominal de salida.
+#   J3: el dato (9 N*m, 67 rpm) viene de la ficha del driver GDZ34 y es ambiguo; CONFIRMAR.
+joint_limits:
+  joint_1: {lower_deg: -170.0, upper_deg: 170.0, velocity_rpm: 55.0, effort_nm: 3.12, motor: GIM3505-36}
+  joint_2: {lower_deg:  -90.0, upper_deg:  90.0, velocity_rpm: 40.0, effort_nm: 26.2, motor: GIM6010-48}
+  joint_3: {lower_deg:  -90.0, upper_deg:  90.0, velocity_rpm: 67.0, effort_nm: 9.0,  motor: GIM3510-64}
+  joint_4: {lower_deg: -180.0, upper_deg: 180.0, velocity_rpm: 55.0, effort_nm: 3.12, motor: GIM3505-36}
+  joint_5: {lower_deg:  -90.0, upper_deg:  90.0, velocity_rpm: 55.0, effort_nm: 3.12, motor: GIM3505-36}
+  joint_6: {lower_deg: -180.0, upper_deg: 180.0, velocity_rpm: 55.0, effort_nm: 3.12, motor: GIM3505-36}

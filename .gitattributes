@@ -1,0 +1,18 @@
+# Estadística de lenguajes de GitHub: el proyecto es CAD (SolidWorks) y MATLAB/Simulink.
+# Los scripts de Python de 06_VSCode son auxiliares y no cuentan.
+*.py linguist-vendored
+**/06_VSCode/** linguist-vendored
+
+# Archivos binarios (no comparar como texto)
+*.SLDPRT binary
+*.SLDASM binary
+*.sldprt binary
+*.sldasm binary
+*.slx binary
+*.mlx binary
+*.swb binary
+*.STL binary
+*.stl binary
+*.png binary
+*.jpg binary
+*.pdf binary

@@ -96,7 +96,7 @@ Las versiones 1 a 3 no existen como carpeta: esos cambios se hicieron directamen
 |---|---|
 | `Robot_6GDL_V04` | Primer diseño completo: juntas tipo horquilla con chumaceras KFL y pernos de hombro. |
 | `Robot_6GDL_V05` | Cambios del compañero: baleros 696ZZ y "ejefalso" en lugar de las chumaceras. |
-| `Robot_6GDL_V06` | Igual que v5, con el robot de pie. |
+| `Robot_6GDL_V06` | Igual que V05, con el robot de pie. |
 | `Robot_6GDL_V07` | Ensamble por eslabones (base_link … link_6) y tabla D-H validada contra el CAD. |
 | `Robot_6GDL_V08` | Brazo simétrico: tornillería completa, caja de electrónica (Raspberry Pi 5), STEP por eslabón y modelo en Simscape. |
 | `Robot_6GDL_V09` | Relaciones de posición con el origen de cada eslabón en su marco D-H, correcciones del profesor (placas de 1/4") y Simulink siguiendo la tabla D-H. |

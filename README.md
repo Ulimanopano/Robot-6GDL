@@ -15,6 +15,34 @@ Brazo robótico de 6 grados de libertad diseñado por Nantai Nava Nolazco: tres 
 
 <p align="center"><em>Versión actual V13: render en Home (izquierda) y configuraciones de prueba (derecha).</em></p>
 
+## Clonar solo la versión V13
+
+Este repositorio trae todas las versiones (v4 a V13). Si solo quieres la versión final, puedes descargar únicamente la carpeta `Robot_6GDL_V13` y el paquete de ROS 2 con *sparse checkout*. La descarga es mucho menor (tamaños aproximados):
+
+| Qué descargas | Tamaño aprox. |
+|---|---|
+| Repositorio completo (todas las versiones) | ≈ 139 MiB |
+| Solo `Robot_6GDL_V13` + `ros2` | ≈ 32 MiB |
+| Solo `ros2` | ≈ 5 MiB |
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/Ulimanopano/Robot-6GDL.git
+cd Robot-6GDL
+git sparse-checkout set --cone Robot_6GDL_V13 ros2
+git checkout main
+```
+
+Si solo quieres el paquete de ROS 2:
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/Ulimanopano/Robot-6GDL.git
+cd Robot-6GDL
+git sparse-checkout set --cone ros2
+git checkout main
+```
+
+Los archivos de la raíz (`README.md`, `LICENSE`, etc.) se descargan siempre. Con `--filter=blob:none` los archivos se bajan al hacer `git checkout`, y solo los de las carpetas elegidas. Para añadir otra versión después: `git sparse-checkout add Robot_6GDL_V11`. El repositorio no usa Git LFS, así que no hace falta instalar nada más.
+
 ## Características
 
 - **6 GDL**: brazo RRR (base, hombro y codo) más una muñeca esférica (J4, J5 y J6 se cruzan en un punto).
@@ -122,11 +150,6 @@ El paquete [`ros2/proyecto6gdl`](ros2/) lleva el V13 a ROS 2: descripción URDF/
 | ![Las 6 articulaciones en RViz2](ros2/images/rviz_joints.gif) | ![Planeación y ejecución con MoveIt 2](ros2/images/moveit_demo.gif) |
 
 Cómo compilarlo y lanzarlo: [`ros2/README.md`](ros2/README.md).
-
-## Autor
-
-**Nantai Nava Nolazco**, diseño, CAD, simulación y modelo cinemático.
-ORCID: [0009-0009-1143-8386](https://orcid.org/0009-0009-1143-8386)
 
 ## Licencia
 

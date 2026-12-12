@@ -17,7 +17,7 @@ Brazo robótico de 6 grados de libertad diseñado por Nantai Nava Nolazco: tres 
 
 ## Clonar solo la versión V13
 
-Este repositorio trae todas las versiones (v4 a V13). Si solo quieres la versión final, puedes descargar únicamente la carpeta `Robot_6GDL_V13` y el paquete de ROS 2 con *sparse checkout*. La descarga es mucho menor (tamaños aproximados):
+Este repositorio trae todas las versiones (V04 a V13). Si solo quieres la versión final, puedes descargar únicamente la carpeta `Robot_6GDL_V13` y el paquete de ROS 2 con *sparse checkout*. La descarga es mucho menor (tamaños aproximados):
 
 | Qué descargas | Tamaño aprox. |
 |---|---|
@@ -94,12 +94,12 @@ Las versiones 1 a 3 no existen como carpeta: esos cambios se hicieron directamen
 
 | Carpeta | Qué tiene |
 |---|---|
-| `Robot_6GDL_v4` | Primer diseño completo: juntas tipo horquilla con chumaceras KFL y pernos de hombro. |
-| `Robot_6GDL_v5` | Cambios del compañero: baleros 696ZZ y "ejefalso" en lugar de las chumaceras. |
-| `Robot_6GDL_V6` | Igual que v5, con el robot de pie. |
-| `Robot_6GDL_V7` | Ensamble por eslabones (base_link … link_6) y tabla D-H validada contra el CAD. |
-| `Robot_6GDL_V8` | Brazo simétrico: tornillería completa, caja de electrónica (Raspberry Pi 5), STEP por eslabón y modelo en Simscape. |
-| `Robot_6GDL_V9` | Relaciones de posición con el origen de cada eslabón en su marco D-H, correcciones del profesor (placas de 1/4") y Simulink siguiendo la tabla D-H. |
+| `Robot_6GDL_V04` | Primer diseño completo: juntas tipo horquilla con chumaceras KFL y pernos de hombro. |
+| `Robot_6GDL_V05` | Cambios del compañero: baleros 696ZZ y "ejefalso" en lugar de las chumaceras. |
+| `Robot_6GDL_V06` | Igual que v5, con el robot de pie. |
+| `Robot_6GDL_V07` | Ensamble por eslabones (base_link … link_6) y tabla D-H validada contra el CAD. |
+| `Robot_6GDL_V08` | Brazo simétrico: tornillería completa, caja de electrónica (Raspberry Pi 5), STEP por eslabón y modelo en Simscape. |
+| `Robot_6GDL_V09` | Relaciones de posición con el origen de cada eslabón en su marco D-H, correcciones del profesor (placas de 1/4") y Simulink siguiendo la tabla D-H. |
 | `Robot_6GDL_V10` | V9 con los orígenes de los eslabones según el dibujo de la compañera; sirvió para mostrar por qué esa tabla D-H no describe el robot. Los archivos internos conservan el nombre V9_2. |
 | `Robot_6GDL_V11` | Masas de motores corregidas, análisis de par de las juntas, base nueva y generador de trayectoria quíntica en Simulink. |
 | `Robot_6GDL_V12` | En diseño; todavía no se publica. |
